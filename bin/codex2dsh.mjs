@@ -6,8 +6,10 @@
 //   - 终端交互（TTY）默认输出彩色可读摘要（含进度/警告/报错/下一步）；
 //   - 管道重定向或传 `--json` 时输出纯净 JSON，完全兼容自动化脚本。
 
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { spawn, spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
 import {
   resolveAgentsHome,
   resolveCodexHome,
@@ -28,13 +30,20 @@ import { runDoctor } from '../lib/doctor.mjs'
 import { planSessionsMigration } from '../lib/delegate.mjs'
 import { repairBadTitleFrames, scanTitleBackfillStandalone } from '../lib/title.mjs'
 import { scanRegroupStandalone } from '../lib/regroup.mjs'
-import { verifyMigration } from '../lib/verify.mjs'
+import { commandResolvable, verifyMigration } from '../lib/verify.mjs'
 import { startStandaloneUiServer } from '../lib/standalone-ui.mjs'
 
-const HELP = `codex2dsh v1.0.0 —— Codex → DeepSeek Harness（DSH）全面迁移工具
+const cliHere = dirname(fileURLToPath(import.meta.url))
+let PKG_VERSION = '1.1.0'
+try {
+  PKG_VERSION = JSON.parse(readFileSync(join(cliHere, '..', 'package.json'), 'utf8')).version || PKG_VERSION
+} catch { /* ignore */ }
+
+const HELP = `codex2dsh v${PKG_VERSION} —— Codex → DeepSeek Harness（DSH）全面迁移工具
 
 用法:
-  codex2dsh ui [--port 3456]             启动本地 DSH 风格可视化迁移工作台（推荐）
+  codex2dsh ui [--port 3456] [--no-open] 启动本地 DSH 风格可视化迁移工作台（自动打开浏览器）
+  codex2dsh install [--profile NAME]     自动探测 DSH profile 并一键安装 codex2dsh 插件
   codex2dsh preview                      只读预览全部可迁移资产（含 .jsonl.zst 与 Junction 感知）
   codex2dsh mcp [--apply] [--out PATH]   MCP 镜像（支持 HTTP/stdio/多行 args/bearer_token_env_var）
   codex2dsh mcp-bundle [--profile desktop] [--apply]
@@ -74,6 +83,7 @@ mcp 专属:
 const BOOLEAN_FLAGS = new Set([
   'apply', 'force', 'preview', 'json', 'help', 'mask-secrets', 'no-tools',
   'fix-frontmatter', 'install-bundle', 'stage-zst', 'include-disabled', 'include-runtime',
+  'no-open', 'dry-run', 'version',
 ])
 
 const ANSI = {
@@ -181,9 +191,39 @@ function printOutput(title, payload, asJson) {
   if (!okFlag) process.exitCode = 1
 }
 
+/** 探测本机 DSH profile 名称（优先 desktop → web → 首个目录） */
+export function detectDshProfiles(dshHome) {
+  const dir = join(dshHome, 'profiles')
+  if (!existsSync(dir)) return []
+  try {
+    const names = readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)
+    const rank = (n) => (n === 'desktop' ? 0 : n === 'web' ? 1 : 2)
+    return names.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
+  } catch {
+    return []
+  }
+}
+
+/** 跨平台安全打开浏览器（失败静默降级，不阻断服务） */
+function openBrowser(url) {
+  try {
+    if (process.platform === 'win32') {
+      spawn('explorer.exe', [url], { detached: true, stdio: 'ignore' }).unref()
+    } else if (process.platform === 'darwin') {
+      spawn('open', [url], { detached: true, stdio: 'ignore' }).unref()
+    } else {
+      spawn('xdg-open', [url], { detached: true, stdio: 'ignore' }).unref()
+    }
+  } catch { /* ignore */ }
+}
+
 async function main() {
   const { flags, positional } = parseArgs(process.argv.slice(2))
   const cmd = positional[0]
+  if (flags.version || cmd === '-v' || cmd === '--version') {
+    console.log(PKG_VERSION)
+    return
+  }
   if (flags.help || cmd === 'help' || !cmd) {
     console.log(HELP)
     return
@@ -196,6 +236,41 @@ async function main() {
   const apply = flags.apply === true
 
   switch (cmd) {
+    case 'install': {
+      const profiles = detectDshProfiles(dshHome)
+      const targetProfile = typeof flags.profile === 'string' ? flags.profile : (profiles[0] || 'desktop')
+      const hasDsh = commandResolvable('dsh')
+      const installArgs = ['plugin', '--profile', targetProfile, 'add', 'codex2dsh']
+      if (flags['dry-run'] === true || flags.preview === true) {
+        printOutput('安装 codex2dsh 插件（预览）', makeReport({
+          previewed: true,
+          items: [{ kind: 'config', name: `profile:${targetProfile}`, status: 'previewed', note: `将执行：dsh ${installArgs.join(' ')}` }],
+          warnings: hasDsh ? [] : ['当前 PATH 未检测到 dsh CLI，可执行 npx codex2dsh ui 直接使用本地独立工作台'],
+        }), asJson)
+        return
+      }
+      if (!hasDsh) {
+        printOutput('安装 codex2dsh 插件', makeReport({
+          ok: false,
+          error: '当前系统 PATH 中未检测到 `dsh` CLI',
+          warnings: [
+            '如果你只安装了 DSH 桌面端但未安装 CLI，可直接运行 `npx codex2dsh ui` 打开同款可视化迁移工作台，或在 DSH 设置 → 插件市场搜索安装 `codex2dsh`',
+          ],
+          nextSteps: ['立即体验可视化工作台：npx codex2dsh ui'],
+        }), asJson)
+        return
+      }
+      ok(`检测到 DSH profile：${targetProfile}（共发现：${profiles.join(', ') || '默认 desktop'}）`)
+      ok(`正在执行：dsh ${installArgs.join(' ')}`)
+      const res = spawnSync('dsh', installArgs, { stdio: 'inherit', shell: process.platform === 'win32' })
+      if (res.status !== 0) {
+        return fail(`dsh plugin 安装退出码 ${res.status}；你也可以直接运行 \`npx codex2dsh ui\` 使用本地独立工作台`)
+      }
+      console.log(`\n${color('green', '✔')} ${color('bold', `codex2dsh 已安装到 DSH profile「${targetProfile}」`)}`)
+      console.log(`  下一步：重启 DSH 后，打开 ${color('cyan', '设置 → Codex 迁移')} 即可开始可视化迁移。\n`)
+      return
+    }
+
     case 'ui': {
       const port = flags.port ? Number(flags.port) : 3456
       const inst = await startStandaloneUiServer({
@@ -204,11 +279,14 @@ async function main() {
         dshHome,
         ledgerDir,
       })
-      console.log(`\n${color('green', '✔')} ${color('bold', 'codex2dsh 本地可视化迁移工作台已启动')}`)
+      console.log(`\n${color('green', '✔')} ${color('bold', `codex2dsh v${PKG_VERSION} 本地可视化迁移工作台已启动`)}`)
       console.log(`  访问地址：${color('cyan', inst.url)}`)
       console.log(`  源目录  ：${codexHome}`)
       console.log(`  目标目录：${dshHome}`)
       console.log(color('dim', '  按 Ctrl+C 停止服务\n'))
+      if (flags['no-open'] !== true && process.stdout.isTTY) {
+        openBrowser(inst.url)
+      }
       return
     }
 

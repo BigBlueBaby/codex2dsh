@@ -2,6 +2,20 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/) 与 SemVer。
 
+## [1.1.0] - 2026-12-25
+
+### ✨ 便捷安装、全自动发版与 README 全面升级
+- **更便捷的一键安装与启动**：
+  - 新增 `codex2dsh install [--profile <name>]`：自动探测 `~/.dsh/profiles/`（优先 `desktop` → `web`）并调用 `dsh plugin add codex2dsh` 一键完成安装；
+  - `codex2dsh ui` 支持自动打开默认浏览器（可用 `--no-open` 关闭），并支持 `codex2dsh --version` 与动态读取版本号。
+- **全自动发版与 OIDC 免 Token 发布**：
+  - 切换 `.github/workflows/release.yml` 为纯 **npm Trusted Publisher（OIDC）**，推送 `v*` 标签自动发布带 Sigstore Provenance 的 npm 包并自动从 `CHANGELOG.md` 提取 GitHub Release 说明；
+  - 新增一键发版脚本 `scripts/release.mjs`（`npm run release -- <ver> --push`）：原子同步版本、强制 `package-lock.json` 官方源、串行执行全量门禁并自动提交打标推送。
+- **全面重构中英文 README 与高清视觉展示**：
+  - 新增品牌图标 `assets/logo.svg` 与自适应亮/暗双主题架构图 `assets/architecture-zh-{light,dark}.svg`；
+  - 新增纯脱敏演示截图生成脚本 `scripts/capture-screenshots.mjs`（`npm run screenshots`），生成 6 张 2x 亮/暗双主题高清截图并更新 `screenshots.json`；
+  - 重写 `README.md` / `README.en.md`：痛点对照表、30 秒三种便捷安装方式（含发给 DSH 的一句话安装指令）、自适应双主题大图展示与折叠 FAQ。
+
 ## [1.0.0] - 2026-12-25
 
 ### 🚀 大版本全面升级：契合 DSH 0.3 原生界面 + 适配 Codex 0.179 + 全量缺陷清零

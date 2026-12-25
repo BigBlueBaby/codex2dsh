@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="c2d-bg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#151821"/>
+      <stop offset="100%" stop-color="#0f1115"/>
+    </linearGradient>
+    <linearGradient id="c2d-accent" x1="28" y1="34" x2="100" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5686fe"/>
+      <stop offset="100%" stop-color="#4176e6"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#c2d-bg)" stroke="#2c3342" stroke-width="2"/>
+  <!-- Left node (Codex) -->
+  <rect x="22" y="34" width="32" height="60" rx="10" fill="#1e222d" stroke="#394154" stroke-width="2"/>
+  <circle cx="38" cy="52" r="5" fill="#979da6"/>
+  <rect x="30" y="65" width="16" height="4" rx="2" fill="#61666b"/>
+  <rect x="30" y="75" width="12" height="4" rx="2" fill="#61666b"/>
+  <!-- Right node (DSH) -->
+  <rect x="74" y="34" width="32" height="60" rx="10" fill="#182238" stroke="#4176e6" stroke-width="2"/>
+  <circle cx="90" cy="52" r="6" fill="url(#c2d-accent)"/>
+  <rect x="82" y="65" width="16" height="4" rx="2" fill="#7aaaff"/>
+  <rect x="82" y="75" width="12" height="4" rx="2" fill="#4176e6"/>
+  <!-- Bridge arrows -->
+  <path d="M50 53H77M71 46L78 53L71 60" stroke="#7aaaff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M78 75H51M57 68L50 75L57 82" stroke="#4ade80" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</svg>

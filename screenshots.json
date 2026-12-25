@@ -1,4 +1,20 @@
-[
-  "assets/screenshot-panel-top.png",
-  "assets/screenshot-panel-bottom.png"
-]
+{
+  "screenshots": [
+    {
+      "path": "assets/screenshots/overview-light.png",
+      "caption": "主工作台（亮色）：6 格资产 KPI 概览、一键批量迁移真实进度条与持久诊断日志台"
+    },
+    {
+      "path": "assets/screenshots/overview-dark.png",
+      "caption": "主工作台（暗色）：原生契合 DSH 0.3 暗色主题"
+    },
+    {
+      "path": "assets/screenshots/mcp-light.png",
+      "caption": "MCP 服务器：stdio / streamable-http 协议识别、DSH 0.3 独立 Local Bundle 挂载与 YAML 预览"
+    },
+    {
+      "path": "assets/screenshots/diagnostics-dark.png",
+      "caption": "体检与台账：可调用性验证、迁移审计台账与一键复制诊断报告"
+    }
+  ]
+}

@@ -18,7 +18,7 @@ import { scanRegroupStandalone } from '../lib/regroup.mjs'
 import { scanProfileMcpMerge, verifyMigration } from '../lib/verify.mjs'
 import { registerCommands } from '../lib/command.mjs'
 import { startStandaloneUiServer } from '../lib/standalone-ui.mjs'
-import { parseArgs } from '../bin/codex2dsh.mjs'
+import { detectDshProfiles, parseArgs } from '../bin/codex2dsh.mjs'
 
 test('PR#3 回归：enabled/url/bearer_token_env_var/http_headers/env_http_headers/多行args 与乱序子节', () => {
   const toml = `
@@ -84,6 +84,16 @@ test('PR#3 回归：CLI parseArgs 支持 --key value 与 --key=value 且布尔�
   assert.equal(b.flags.apply, true)
   assert.equal(b.positional[0], 'skills')
   assert.equal(b.flags.target, 'dsh')
+
+  const root = mkdtempSync(join(tmpdir(), 'codex2dsh-prof-'))
+  mkdirSync(join(root, 'profiles', 'custom'), { recursive: true })
+  mkdirSync(join(root, 'profiles', 'web'), { recursive: true })
+  mkdirSync(join(root, 'profiles', 'desktop'), { recursive: true })
+  try {
+    assert.deepEqual(detectDshProfiles(root), ['desktop', 'web', 'custom'])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })
 
 test('Issue#2 回归：include: [] 空选择不再全量迁移，冲突报错带结构化 error 与 yamlPreview', async () => {

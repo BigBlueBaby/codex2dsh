@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" fill="none" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <rect width="960" height="360" rx="16" fill="#151517"/>
+  <rect x="1" y="1" width="958" height="358" rx="15" stroke="#2c2f36" stroke-width="1.5"/>
+  <!-- Header -->
+  <text x="32" y="38" font-size="15" font-weight="700" fill="#f9fafb">Codex2DSH v1.1 整体架构（源码只读 · 预览优先 · 原生适配 DSH 0.3 &amp; Codex 0.179）</text>
+
+  <!-- Column 1: Codex Source -->
+  <rect x="28" y="60" width="250" height="272" rx="12" fill="#1b1b1c" stroke="#2f3136" stroke-width="1.2"/>
+  <text x="46" y="88" font-size="13" font-weight="700" fill="#f9fafb">Codex 源目录（只读）</text>
+  <text x="46" y="106" font-size="11" fill="#979da6">~/.codex（兼容软链 / Junction）</text>
+  <rect x="44" y="120" width="218" height="30" rx="7" fill="#242528"/>
+  <text x="56" y="139" font-size="11.5" fill="#e5e7eb">config.toml（stdio / HTTP / env_vars）</text>
+  <rect x="44" y="158" width="218" height="30" rx="7" fill="#242528"/>
+  <text x="56" y="177" font-size="11.5" fill="#e5e7eb">skills/*（SKILL.md + 全部附属目录）</text>
+  <rect x="44" y="196" width="218" height="30" rx="7" fill="#242528"/>
+  <text x="56" y="215" font-size="11.5" fill="#e5e7eb">AGENTS.md / memories + memories_v2</text>
+  <rect x="44" y="234" width="218" height="30" rx="7" fill="#242528"/>
+  <text x="56" y="253" font-size="11.5" fill="#e5e7eb">sessions/（.jsonl + .jsonl.zst + 索引）</text>
+  <rect x="44" y="274" width="218" height="40" rx="7" fill="#2c2214" stroke="#d97706" stroke-opacity="0.5"/>
+  <text x="56" y="292" font-size="11" font-weight="600" fill="#fbbf24">🛡 凭据文件隔离（永不读取）</text>
+  <text x="56" y="307" font-size="10.5" fill="#fcd34d">auth.json · chrome-native-hosts*.json</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <path d="M282 196H326M318 189L326 196L318 203" stroke="#5686fe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Column 2: codex2dsh Core -->
+  <rect x="332" y="60" width="286" height="272" rx="12" fill="#1b1b1c" stroke="#5686fe" stroke-width="1.5"/>
+  <rect x="332" y="60" width="286" height="40" rx="12" fill="#1c2742"/>
+  <text x="350" y="85" font-size="13.5" font-weight="700" fill="#93c5fd">codex2dsh 核心引擎 &amp; 交互面</text>
+
+  <text x="350" y="122" font-size="11.5" font-weight="600" fill="#f9fafb">三大一致交互入口</text>
+  <rect x="348" y="130" width="80" height="28" rx="6" fill="#f9fafb"/>
+  <text x="361" y="148" font-size="11" font-weight="600" fill="#0f1115">DSH 面板</text>
+  <rect x="435" y="130" width="82" height="28" rx="6" fill="#5686fe"/>
+  <text x="445" y="148" font-size="11" font-weight="600" fill="#ffffff">codex2dsh ui</text>
+  <rect x="524" y="130" width="78" height="28" rx="6" fill="#242528" stroke="#3a3d45"/>
+  <text x="536" y="148" font-size="11" font-weight="600" fill="#e5e7eb">CLI / 14工具</text>
+
+  <text x="350" y="182" font-size="11.5" font-weight="600" fill="#f9fafb">核心流水线（lib/* 零外部依赖）</text>
+  <rect x="348" y="190" width="254" height="28" rx="6" fill="#242528"/>
+  <text x="358" y="208" font-size="11" fill="#d1d5db">TOML 解析 · 脱敏 / !!js 动态表达式 · 路径改写</text>
+  <rect x="348" y="224" width="254" height="28" rx="6" fill="#242528"/>
+  <text x="358" y="242" font-size="11" fill="#d1d5db">幂等台账 · 原子写入 · 多帧 zstd 暂存与 v4 校验</text>
+  <rect x="348" y="258" width="254" height="28" rx="6" fill="#242528"/>
+  <text x="358" y="276" font-size="11" fill="#d1d5db">Doctor 体检 · Verify 可用性验证 · 诊断日志复制</text>
+  <text x="350" y="314" font-size="10.5" fill="#4ade80" font-weight="600">✔ 默认 dry-run 预览 · 绝不修改源文件 · 自动留存备份</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <path d="M622 196H666M658 189L666 196L658 203" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Column 3: DSH Target -->
+  <rect x="672" y="60" width="260" height="272" rx="12" fill="#1b1b1c" stroke="#2f3136" stroke-width="1.2"/>
+  <text x="690" y="88" font-size="13" font-weight="700" fill="#f9fafb">DeepSeek Harness（DSH 0.3）</text>
+  <text x="690" y="106" font-size="11" fill="#979da6">~/.dsh · ~/.agents · ~/.mnemon</text>
+  <rect x="688" y="120" width="228" height="36" rx="7" fill="#14291e" stroke="#22c55e" stroke-opacity="0.45"/>
+  <text x="698" y="136" font-size="11" font-weight="600" fill="#4ade80">local-bundles/codex2dsh-mcp</text>
+  <text x="698" y="150" font-size="10" fill="#86efac">独立 MCP 层，免疫设置页覆写</text>
+  <rect x="688" y="164" width="228" height="30" rx="7" fill="#242528"/>
+  <text x="698" y="183" font-size="11.5" fill="#e5e7eb">~/.dsh/skills（高优先级）&amp; AGENTS.md</text>
+  <rect x="688" y="202" width="228" height="30" rx="7" fill="#242528"/>
+  <text x="698" y="221" font-size="11.5" fill="#e5e7eb">memories/codex &amp; dsh-mnemon 全局记忆</text>
+  <rect x="688" y="240" width="228" height="30" rx="7" fill="#242528"/>
+  <text x="698" y="259" font-size="11.5" fill="#e5e7eb">dsh-chat-import 会话 + 标题/工作区归组</text>
+  <rect x="688" y="278" width="228" height="36" rx="7" fill="#1c2742"/>
+  <text x="698" y="294" font-size="11" font-weight="600" fill="#93c5fd">settings-suggest.yml + ledger.json</text>
+  <text x="698" y="308" font-size="10" fill="#bfdbfe">llm-pi-ai 只读建议 · 完整迁移审计台账</text>
+</svg>

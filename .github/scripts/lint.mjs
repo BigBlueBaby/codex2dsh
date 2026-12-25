@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const root = join(fileURLToPath(import.meta.url), '..', '..', '..')
-const DIRS = ['lib', 'bin', 'client', 'test', '.github/scripts']
+const DIRS = ['lib', 'bin', 'client', 'scripts', 'test', '.github/scripts']
 const files = [join(root, 'index.mjs')]
 
 function walk(dir) {

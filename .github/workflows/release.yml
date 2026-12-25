@@ -1,8 +1,8 @@
 name: Release
 
-# 通过 npm Trusted Publisher（GitHub Actions OIDC，免长期 NPM_TOKEN）自动发布到 npm：
-#   - 推送 v* 标签自动触发（发 npm + 自动更新 GitHub Release）
-#   - 也支持 workflow_dispatch 手动补发当前 main 上的 package.json 版本到 npm
+# 全自动发版流水线（npm OIDC Trusted Publishing + 自动从 CHANGELOG.md 提取 GitHub Release 说明）：
+#   - 推送 v* 标签自动触发（完整校验 → OIDC 无 Token 发布 npm + Provenance → 自动生成 GitHub Release）
+#   - 支持 workflow_dispatch 手动补发当前 main 上的 package.json 版本到 npm
 
 on:
   push:
@@ -11,7 +11,7 @@ on:
 
 jobs:
   publish:
-    name: publish to npm
+    name: publish to npm & github release
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -32,14 +32,29 @@ jobs:
         run: npm run lint
       - name: 夹具敏感词检查
         run: npm run check:fixtures
-      - name: 单元测试
-        run: npm test
+      - name: 单元测试与覆盖率门槛
+        run: npm run coverage
       - name: L3 集成冒烟
         run: node .github/scripts/smoke.mjs
       - name: 通过 OIDC Trusted Publishing 发布到 npm
         run: npm publish --provenance --access public
+      - name: 从 CHANGELOG.md 提取本版本发布说明（仅 Tag 触发时）
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const ver = (process.env.GITHUB_REF_NAME || "").replace(/^v/, "");
+            const md = fs.readFileSync("CHANGELOG.md", "utf8");
+            const escaped = ver.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const re = new RegExp(`## \\[${escaped}\\][^\\n]*\\n([\\s\\S]*?)(?=\\n## \\[|$)`);
+            const m = re.exec(md);
+            if (m && m[1].trim()) {
+              fs.writeFileSync("/tmp/release-notes.md", m[1].trim() + "\n", "utf8");
+            }
+          '
       - name: 生成/更新 GitHub Release（仅 Tag 触发时）
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          body_path: /tmp/release-notes.md
           generate_release_notes: true
