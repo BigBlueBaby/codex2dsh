@@ -1,8 +1,8 @@
 <div align="center">
 
-# 🔁 Codex2DSH
+# 🔁 Codex2DSH v1.0
 
-**Migrate your Codex (OpenAI Codex CLI / Desktop) MCP servers, skills, global instructions, memories and session history into DeepSeek Harness (DSH) — fully visual, no CLI required.**
+**Safely migrate your Codex (OpenAI Codex CLI / Desktop) MCP servers, skills, global instructions, memories, sessions & config into DeepSeek Harness (DSH) — native DSH UI, standalone web workbench (`codex2dsh ui`), and full CLI.**
 
 [![npm version](https://img.shields.io/npm/v/codex2dsh?style=for-the-badge&logo=npm&logoColor=white)](https://www.npmjs.com/package/codex2dsh)
 [![npm downloads](https://img.shields.io/npm/dm/codex2dsh?style=for-the-badge&logo=npm&logoColor=white)](https://www.npmjs.com/package/codex2dsh)
@@ -14,109 +14,69 @@
 
 </div>
 
-> **One-liner**: Your Codex configuration is an asset, not a cage. `codex2dsh` "translates" your accumulated MCP servers, skills, global rules, memories and session history into native DSH form — with **read-only sources, secrets migrated as-is by default, dry-run previews, and human confirmation**.
+> **One-liner**: Your Codex setup is an asset, not lock-in. `codex2dsh v1.0` supports **Codex `0.179+`** (`.jsonl.zst` compressed sessions, HTTP MCP, `env_vars`, `memories_v2`) and **DSH `0.3.x`** (`settings.section`, isolated `local-bundles` MCP mounting, `~/.dsh/skills`, session v4 format) with **read-only sources, dry-run previews, live progress, and copyable error diagnostics**.
 
-## ✨ Features
+## 🚀 Quick Start
 
-| Capability | Entry point | What it does |
-| --- | --- | --- |
-| 🖥️ **Visual migration panel** | Settings → Plugins → Codex Migration | Status overview + migration options + 4-step guided wizard + per-category cards + result badges |
-| **MCP mirror** | Panel MCP card / `migrate_codex_mcp` | Parse `[mcp_servers.*]` from `config.toml` → mergeable DSH MCP client YAML; **secrets migrated as-is by default** (optional masking); `include/exclude` filters; **local tool directories (e.g. mcp-toolbox) moved along and paths rewritten** |
-| **Skills conversion** | Panel skills card / `migrate_codex_skills` | `~/.codex/skills/<name>/SKILL.md` → DSH skill assets (frontmatter adapted, `kind: dsh`), scripts co-migrated, idempotent with conflict disambiguation; **prefix-based bulk exclusion** (e.g. `ccpanes-`) |
-| **Global instructions** | Panel instructions card / `migrate_codex_instructions` | `AGENTS.md` / `instructions.md` → `$DSH_HOME/AGENTS.md` (the only user-global instructions file DSH reads); **Codex-specific references auto-adapted** (tool paths rewritten, MCP prefix normalized, unconfigured MCP references warned) |
-| **Migration verification** | Panel checkup card / `codex2dsh_verify` | Read-only "is it actually usable in DSH" check: mirror merged into profile? commands/config paths exist? AGENTS.md references hold up? |
-| **Memory migration** | Panel memory card / `migrate_codex_memory` | Codex memories (incl. read-only sqlite probe) → DSH memory assets |
-| **Memory import to dsh-mnemon** | `codex2dsh_import_memory` / CLI `memory-import` | Import migrated Codex memories into **dsh-mnemon** (global memory engine, `~/.mnemon`): Runtime layer distills `memory_summary.md` into per-turn injected USER/MEMORY entries; Documents layer imports the full memory files (searchable) |
-| **Config suggestions** | Panel config card / `migrate_codex_config` | Model / Provider / permissions / project trust → read-only suggestion snippet (never touches `settings.yaml` automatically) |
-| **Session import** | Panel sessions card / `migrate_codex_sessions` | Delegates to **dsh-chat-import** (`import_chat`, `format: 'codex'`) for continuable sessions |
-| **Session title backfill** | Panel "Fix titles" / `codex2dsh_fix_titles` | Chinese titles lost after import (shown as workspace names): backfill from `~/.codex/session_index.jsonl` `thread_name` or the first real question in the rollout (append-only, idempotent, live sessions skipped) |
-| **Bad title repair** | CLI `codex2dsh repair-titles` | Fix 0.1.1-era broken `session/title` events (`SessionPersistenceCorruptionError`); truncation-style fix, zero data loss |
-| **Workspace regrouping** | Panel "Organize workspaces" / `codex2dsh_regroup_sessions` | Codex non-workspace sessions each got their own workspace after import: unify `header.cwd` and move log dirs into a single DSH workspace (authoritative via `projectless-thread-ids`) |
-| **Migration doctor** | Panel checkup card / `codex2dsh_doctor` | Per-asset status: migrated / pending / unmigratable / secret residue |
-| **CLI** | `codex2dsh` | Same capabilities without a GUI: `preview / mcp / skills / instructions / memory / config / sessions / titles / repair-titles / regroup / doctor / ledger` |
-
-## 📥 Install
-
-**Requirements**: Node.js ≥ 22.19 · DeepSeek Harness ≥ 0.1.x · an existing Codex config (`~/.codex/`)
+### Option 1: Install as a DSH Plugin (Recommended)
 
 ```bash
-# DSH Desktop users (desktop profile):
 dsh plugin --profile desktop add codex2dsh
-
-# dsh CLI / Web profile users:
+# or for web/CLI profile:
 dsh plugin --profile web add codex2dsh
 ```
 
-Restart DSH, then open **Settings → Plugins → Codex Migration**.
+Restart DSH and open **Settings → Codex Migration** (also available under **Settings → Plugins → codex2dsh** and legacy `0.1.x` tabs).
 
-> Uninstall: `dsh plugin --profile <name> remove codex2dsh` — migrated assets are never deleted.
-
-## 🚀 Quick start
-
-1. Open the panel, check the **status overview** (source root, asset list, secret warnings).
-2. Click **Start full migration** → the 4-step wizard runs **preview → select → execute → done**.
-3. Review generated artifacts (e.g. `mcp-mirror.cordis.yml`) and merge the `- insert:` blocks into your profile's `cordis.patch.yml` (see [FAQ](#-faq)), then restart DSH.
-4. Optional: use the per-category cards for fine-grained selection (e.g. keep only `google-mcp-toolbox`; exclude skills by prefix like `ccpanes-`).
-
-CLI equivalent:
+### Option 2: Run the Standalone Local Web Workbench
 
 ```bash
-codex2dsh preview                      # read-only preview of all assets
-codex2dsh mcp --apply                  # generate MCP mirror (secrets as-is; --mask-secrets to mask)
-codex2dsh skills --apply --exclude ccpanes-*
-codex2dsh titles                       # preview title backfill
-codex2dsh repair-titles --apply        # fix broken title events (restart DSH after)
-codex2dsh regroup --apply              # regroup non-workspace sessions (restart DSH after)
-codex2dsh doctor                       # migration health check
-codex2dsh ledger                       # migration ledger
+npx codex2dsh ui
+# Opens http://127.0.0.1:3456 (supports --port, --codex-home, --dsh-home)
 ```
+
+Runs the exact same DSH-styled migration UI with live light/dark & bilingual toggles — zero external dependencies, ideal for pre-migration or offline session maintenance.
+
+## ✨ What's New in v1.0
+
+- **Rebuilt DSH-Native UI**: Uses official `--dsw-alias-*` design tokens with automatic light/dark theming, 6-tile asset KPI overview, real batch progress bar, inline confirmations, YAML/text previews, and a persistent **Execution Output & Diagnostics Console** with filterable items, red error callouts, and one-click **Copy Diagnostic Report**.
+- **Full Codex `0.179+` Support**: Multiline TOML arrays & inline tables, `enabled = false` skipping, HTTP MCP (`url`, `bearer_token_env_var`, `http_headers`, `env_http_headers`, `env_vars` → dynamic `!!js` expressions), recursive `.jsonl` + `.jsonl.zst` session scanning & read-only staging, and `memories/` + `memories_v2/`.
+- **DSH `0.3.x` Native Integration**:
+  - One-click **Local Bundle** MCP installation (`profiles/<profile>/local-bundles/codex2dsh-mcp` + automatic `package.json.codex2dsh.bak` backup) so Settings saves never overwrite your MCP servers.
+  - Skills target choice (`~/.dsh/skills` rank-400 priority or `~/.agents/skills` shared) with full binary-safe asset copying (`scripts/`, `references/`, `assets/`) and truly idempotent conflict disambiguation.
+  - DSH v4 session support (`session(.vN).jsonl(.zstd)?`), atomic `header.cwd` rewrite, cross-device safe regrouping with rollback, and `/codex2dsh` slash command.
+
+## ⌨️ CLI Commands
+
+```bash
+codex2dsh ui [--port 3456]                     # Launch standalone DSH-styled Web UI
+codex2dsh preview                              # Read-only asset scan (incl. .jsonl.zst)
+codex2dsh mcp --apply [--mask-secrets]         # Generate MCP mirror YAML
+codex2dsh mcp-bundle --profile desktop --apply # Install isolated DSH 0.3 Local Bundle
+codex2dsh skills --apply --target dsh          # Migrate skills to ~/.dsh/skills (or agents)
+codex2dsh instructions --apply                 # Migrate & adapt $DSH_HOME/AGENTS.md
+codex2dsh memory --apply                       # Export memories / memories_v2 / sqlite
+codex2dsh memory-import [--preview]            # Import memories into dsh-mnemon
+codex2dsh config --apply                       # Generate read-only settings-suggest.yml
+codex2dsh sessions --preview                   # Session stats & dsh-chat-import delegation
+codex2dsh titles                               # Preview missing session titles
+codex2dsh repair-titles --apply                # Repair legacy bad title frames (stop DSH first)
+codex2dsh regroup --apply                      # Regroup non-workspace sessions (restart DSH after)
+codex2dsh doctor                               # Migration health check
+codex2dsh verify                               # Verify MCP mount, executables & AGENTS.md refs
+codex2dsh ledger                               # View migration ledger
+```
+
+Pass `--json` (or pipe stdout) for machine-readable JSON output; both `--key value` and `--key=value` are supported.
 
 ## 🔒 Security
 
-- **Read-only sources**: files under `~/.codex/**` are never written, moved or deleted.
-- **Secrets migrated as-is by default** so migrated configs work immediately — artifacts contain real credentials, **never commit them to a public repo**; the panel can switch to masking (`****`) in one click.
-- **Credential files untouched**: `auth.json` etc. are only reported as existing, never read or migrated.
-- **Dry-run first**: every write operation defaults to preview until you confirm.
-- **No automatic profile edits**: MCP / config generate reviewable snippets only; merging is always manual.
-- **Idempotent, no overwrite**: existing targets with different content are refused unless `force`.
+- **Read-only sources**: `~/.codex/**` is never written, moved, or deleted.
+- **Credential isolation**: `auth.json` and `chrome-native-hosts*.json` are never read or migrated.
+- **No silent overwrites**: Dry-run by default; `settings.yaml` is never edited automatically; profile `package.json` is backed up before registering a Local Bundle.
 
-## ❓ FAQ
+## 🤝 Thanks & License
 
-**How do I actually get the migrated MCP servers working in DSH?**
-Migration produces a review snippet (`~/.dsh/codex2dsh/mcp-mirror.cordis.yml`). Merge the `- insert:` block into your profile's `cordis.patch.yml` (`~/.dsh/profiles/<profile>/cordis.patch.yml`), then restart DSH.
-
-**Which profile should I install to?**
-The **currently active profile** shown in DSH Desktop settings (usually `desktop` or `web`). `dsh plugin --profile <active> add codex2dsh`.
-
-**Where do migrated assets land?**
-Skills → `~/.agents/skills/<name>/` · instructions → `$DSH_HOME/AGENTS.md` · memories → `~/.dsh/memories/codex/` (+ `~/.mnemon` via dsh-mnemon import) · MCP mirror & ledger → `~/.dsh/codex2dsh/`.
-
-**Imported session titles lost / shown as workspace names?**
-`import_chat` writes no `session/title` event, so DSH falls back to the first user message — which in Codex rollouts is usually a harness injection. Fix: panel **Sessions → Fix titles** (or `codex2dsh_fix_titles`), titles taken from `thread_name` or the first real question; append-only and idempotent.
-
-**Session won't open, `SessionPersistenceCorruptionError: ... is not surface-eligible ...`?**
-A 0.1.1-era backfill bug wrote `session/title` with a `surfaceOp`. Run `codex2dsh repair-titles --apply` outside DSH, restart DSH, then re-run "Fix titles".
-
-## 📚 Docs
-
-| Doc | Content |
-| --- | --- |
-| [01-Architecture](docs/01-总体架构.md) | Goals, DSH plugin system, tech stack |
-| [02-Codex Anatomy](docs/02-Codex配置解剖.md) | Codex config anatomy (config.toml / skills / memory / credentials) |
-| [03-Mapping Spec](docs/03-映射规范.md) | Per-asset mapping rules |
-| [06-Tests & Acceptance](docs/06-测试与验收.md) | Test strategy & acceptance matrix |
-| [09-Security Boundary](docs/09-安全边界.md) | Security promises & secret policy |
-
-## 🤝 Contributing & Thanks
-
-- Bugs / ideas → [Issues](https://github.com/BigBlueBaby/codex2dsh/issues) · development → [CONTRIBUTING.md](CONTRIBUTING.md) · changelog → [CHANGELOG.md](CHANGELOG.md)
-- Open-source projects referenced by this plugin (no runtime deps, optional cooperation / target platform / format contracts):
-  - [**dsh-chat-import**](https://github.com/Nwflower/dsh-chat-import) — session import delegation (`import_chat`)
-  - [**dsh-mnemon**](https://github.com/omdsh-dev/dsh-mnemon) — global memory engine for memory import
-  - [**DeepSeek Harness**](https://github.com/deepseek-ai/deepseek-harness) — plugin host platform & `@deepseek-ai/dsh-mcp-client` contract
-
-## 📄 License
+Thanks to [@Nwflower](https://github.com/Nwflower) (`dsh-chat-import`), [@mbj733](https://github.com/mbj733) (PR #3), [@j422917558](https://github.com/j422917558) (Issue #2), [dsh-mnemon](https://github.com/omdsh-dev/dsh-mnemon), and [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).
 
 MIT — see [LICENSE](LICENSE).
-
-> ⚠️ Disclaimer: this plugin only "translates" configuration. It does not assume responsibility for target servers, credentials or access-policy compliance. Read [docs/09-安全边界.md](docs/09-安全边界.md) before migrating MCP configs that contain secrets.

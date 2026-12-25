@@ -21,6 +21,8 @@ jobs:
           node-version: ${{ matrix.node }}
       - name: 安装依赖
         run: npm install --no-audit --no-fund
+      - name: 语法与双语字典检查
+        run: npm run lint
       - name: 夹具敏感词检查（防真实凭据入库）
         run: npm run check:fixtures
       - name: 单元测试

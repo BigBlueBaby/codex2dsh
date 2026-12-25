@@ -1,7 +1,7 @@
 {
   "name": "codex2dsh",
-  "version": "0.1.4",
-  "description": "把 Codex（OpenAI Codex CLI / Desktop）的 MCP、技能、全局配置、记忆以适配 DSH 的形式迁移进 DeepSeek Harness（DSH 插件）",
+  "version": "1.0.0",
+  "description": "把 Codex（OpenAI Codex CLI / Desktop）的 MCP、技能、全局指令、记忆、会话与配置安全迁移到 DeepSeek Harness（DSH 插件 + 独立 Web 工作台 + CLI）",
   "type": "module",
   "main": "./index.mjs",
   "types": "./index.d.ts",
@@ -39,11 +39,14 @@
         "@deepseek-ai/dsh-client-locale"
       ],
       "platform": "web"
+    },
+    "compatibility": {
+      "dsh": ">=0.1.0-rc.6 <1.0.0"
     }
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.1",
-    "@deepseek-ai/dsh-tools": "^0.1.0-rc.6",
+    "@deepseek-ai/dsh-tools": ">=0.1.0-rc.6",
     "@deepseek-ai/schemastery": ">=3.0.0"
   },
   "engines": {
@@ -52,10 +55,10 @@
   "scripts": {
     "test": "node --test \"test/*.test.mjs\"",
     "coverage": "node --test --experimental-test-coverage --test-coverage-lines=75 \"test/*.test.mjs\"",
-    "lint": "eslint .",
+    "lint": "node .github/scripts/lint.mjs",
     "check:fixtures": "node .github/scripts/check-fixtures.mjs",
-    "prepack": "npm run check:fixtures && npm test",
-    "prepublishOnly": "npm test && npm pack --dry-run"
+    "prepack": "npm run lint && npm run check:fixtures && npm test",
+    "prepublishOnly": "npm run lint && npm run check:fixtures && npm test && npm pack --dry-run"
   },
   "keywords": [
     "deepseek-harness",
@@ -73,7 +76,8 @@
     "agents",
     "config",
     "memory",
-    "cli"
+    "cli",
+    "web-ui"
   ],
   "license": "MIT",
   "homepage": "https://github.com/BigBlueBaby/codex2dsh",

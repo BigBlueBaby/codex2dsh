@@ -2,6 +2,43 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/) 与 SemVer。
 
+## [1.0.0] - 2026-12-25
+
+### 🚀 大版本全面升级：契合 DSH 0.3 原生界面 + 适配 Codex 0.179 + 全量缺陷清零
+
+#### ✨ 全新原生 DSH 界面与独立工作台
+- **全面推翻重做 Web 面板（`client/index.js`）**：全面接入 `@deepseek-ai/dsh-client-ui-theme` 的 `--dsw-alias-*` 设计令牌，原生契合 DeepSeek Harness 视觉风格并自动响应亮/暗双主题（`body[data-ds-dark-theme]`）。
+- **全世代 DSH 槽位兼容**：DSH `0.3.x` 注册一级设置导航 `settings.section`（附线性图标 `settings.section.icon`）与 `plugins.bundle.config`；保留旧版 `settings.plugins.tab` 兼容回退。
+- **新增 `codex2dsh ui` 本地独立可视化工作台（`lib/standalone-ui.mjs`）**：零外部依赖，脱离 DSH 宿主也可在浏览器打开同款 DSH 风格迁移面板（支持明暗与中英即时切换，方便在关闭 DSH 时执行坏帧修复、工作区归组或预迁移）。
+- **彻底解决报错不可见问题（[codex2dsh#2](https://github.com/BigBlueBaby/codex2dsh/issues/2)）**：
+  - 一键批量迁移采用真实百分比进度条与逐步骤独立结果列表，绝不再覆盖前序步骤报错；
+  - 新增持久「执行输出与诊断日志」控制台：支持切换历史运行记录、按状态筛选、醒目红色错误详情卡片、警告列表、建议下一步以及一键「复制诊断报告」；
+  - 面板直接内置 MCP / 配置 YAML 预览与复制、`dsh-mnemon` 记忆导入、DSH 0.3 独立 Local Bundle 安装与内联确认条（移除阻塞式 `window.confirm`）。
+
+#### 🔧 迁移引擎全面升级（合并并增强 [PR #3](https://github.com/BigBlueBaby/codex2dsh/pull/3)）
+- **Codex `0.179.0+` 完整适配**：
+  - 重写零依赖 TOML 解析器（`lib/config.mjs`）：完整支持多行数组/内联表、双引号转义、内联表引号内逗号、乱序子节、以及 `enabled` / `url` / `bearer_token_env_var` / `http_headers` / `env_http_headers` / `http_headers_helper` / `env_vars` / `cwd` / `tool_timeout_sec` / `[[skills.config]]` / `[mcp_servers.*.tools.*]`；
+  - HTTP MCP 完整渲染为 `transport: streamable-http` + `url` + `headers`（`bearer_token_env_var` / `env_http_headers` / `env_vars` 自动渲染为 `!!js` 动态表达式，绝不写死明文 Token）；自动跳过 `enabled = false` 的已禁用服务器；校验并规范化 `serverName`（`[A-Za-z0-9_-]{1,32}`）；
+  - 递归识别 `.jsonl` 与 Codex 新版默认 `.jsonl.zst` 压缩会话（含 `archived_sessions/`），支持 `stageZst` 增量无损暂存解压，标题首问提取无缝解压 `.jsonl.zst`；
+  - 同步支持 `memories/` 与 `memories_v2/` 及 `memories*_1.sqlite`。
+- **DSH `0.3.x` 深度适配**：
+  - 新增 **独立 Local Bundle 安装（`installMcpLocalBundle` / `codex2dsh mcp-bundle` / `codex2dsh_install_mcp_bundle`）**：写入 `profiles/<profile>/local-bundles/codex2dsh-mcp` 并自动备份登记到 `package.json`，彻底免疫 DSH 设置页保存时覆写 `cordis.patch.yml` 导致 MCP 丢失的问题；
+  - 技能迁移支持选择 `~/.dsh/skills`（DSH 0.3 高优先级 rank 400）或 `~/.agents/skills`（跨代理共享），完整二进制安全复制 `scripts/` / `references/` / `assets/` 等全部附属目录，修复 `<name>-codex` 消歧二次运行非幂等缺陷；
+  - `verify` 同步识别 `local-bundles/*/cordis.patch.yml` 与 `cordis.patch.yml`，并跨 `node_modules` 与 `local-bundles` 查重；Windows 下遵循 `PATHEXT`；
+  - 会话日志读取/修复/归组全面兼容 DSH v4（`session(.vN).jsonl(.zstd)?`、4 字节 Zstd Magic、`ZSTD_c_checksumFlag`），`rewriteSessionCwd` 改为原子写入，跨盘移动支持 `EXDEV` 回退与失败自动回滚。
+- **CLI 与斜杠命令**：
+  - 修复 `--key value` 空格参数解析（感谢 [@mbj733](https://github.com/mbj733) 在 PR #3 的贡献）；
+  - TTY 交互模式输出彩色可读摘要，管道或 `--json` 输出纯净 JSON；
+  - 补全 `/codex2dsh` 斜杠命令（`preview` / `doctor` / `verify` / `help`），Cordis 路由与命令均接入 `effect` 生命周期清理。
+
+#### 🐛 关键缺陷修复
+- 修复 `lib/title.mjs` 未传 `opts.codexHome` 时的运行时崩溃与 `readCodexTitleIndex` 缺失时间戳覆盖逻辑；
+- 修复 `include: []` 空数组在 MCP 与技能迁移中被误判为「全量选中」的问题；
+- 修复 `lib/ledger.mjs` 覆盖调用方指纹与损坏台账崩溃问题；
+- 修复 `lib/instructions.mjs` 对 Windows 反斜杠 `~\.codex\tools\...` 的遗漏与普通英文（如 `use MCP`）的误报警告；
+- 修复 `lib/settings.mjs` 冲突未置 `ok: false`、YAML 输出 `undefined` 字段，补齐 DSH 0.3 `llm-pi-ai.providers` 建议；
+- 同步 `index.d.ts` 全部 14 个工具类型，替换缺失的 `eslint` 为零依赖语法与双语字典完整性校验 `npm run lint`。
+
 ## [0.1.4] - 2026-08-26
 
 ### 适配：dsh-chat-import v0.8.0（import_codex → import_chat 分发器）

@@ -108,3 +108,30 @@ test('apply 在 settingsScope 缺席时优雅跳过（不抛错）', () => {
   const result = tab.cb() // settingsScope 缺失 → undefined
   assert.equal(result, undefined)
 })
+
+test('apply 同步注册 DSH 0.3 settings.section（含图标）与 plugins.bundle.config', () => {
+  const { mod } = loadClient()
+  const injected = []
+  const registered = []
+  const ctx = {
+    get: (key) => (key === 'locale' ? { register: () => {}, bind: () => (k) => k } : undefined),
+    effect: () => {},
+    slots: {
+      inject: (slot, cb) => injected.push({ slot, cb }),
+      register: (meta, render) => {
+        registered.push({ meta, render })
+        return () => {}
+      },
+    },
+  }
+  mod.apply(ctx)
+  for (const slot of ['settings.section', 'settings.section.icon', 'plugins.bundle.config']) {
+    const entry = injected.find((i) => i.slot === slot)
+    assert.ok(entry, `应注入 ${slot}`)
+    const disposer = entry.cb()
+    assert.equal(typeof disposer, 'function')
+  }
+  assert.ok(registered.some((r) => r.meta.name === 'settings.section' && r.meta.id === 'codex2dsh'))
+  assert.ok(registered.some((r) => r.meta.name === 'settings.section.icon' && r.meta.id === 'codex2dsh'))
+  assert.ok(registered.some((r) => r.meta.name === 'plugins.bundle.config' && r.meta.key === 'codex2dsh'))
+})

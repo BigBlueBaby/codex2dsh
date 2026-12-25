@@ -204,7 +204,7 @@ test('委托成功后无 host ctx（CLI 形态）→ 不执行回填、不报错
   try {
     const ctx = { tools: { get: () => fakeImport } } // 无 get 方法
     const r = await planSessionsMigration(fx.home, ctx, { ledgerDir: fx.ledger })
-    assert.ok(r.items.some((i) => i.name === 'import_codex' && i.status === 'delegated'))
+    assert.ok(r.items.some((i) => i.name === 'import_chat' && i.status === 'delegated'))
     assert.ok(!r.items.some((i) => i.name === 'title-backfill'))
     assert.equal(r.ok, true)
   } finally {
