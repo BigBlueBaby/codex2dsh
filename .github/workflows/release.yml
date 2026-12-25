@@ -1,14 +1,13 @@
 name: Release
 
-# 打 v* tag 时自动发布到 npm（发布前请确认：
-#   1. package.json 的 repository/bugs 已替换为真实 GitHub 地址
-#   2. 仓库已配置 NPM_TOKEN 与 GITHUB_TOKEN secrets
-#   3. npm test / check:fixtures / L3 冒烟全绿（本 workflow 会先跑）
-# 手动替代方案：npm version <版本> && git push --follow-tags && npm publish
+# 通过 npm Trusted Publisher（GitHub Actions OIDC，免长期 NPM_TOKEN）自动发布到 npm：
+#   - 推送 v* 标签自动触发（发 npm + 自动更新 GitHub Release）
+#   - 也支持 workflow_dispatch 手动补发当前 main 上的 package.json 版本到 npm
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 jobs:
   publish:
@@ -16,25 +15,31 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      id-token: write # npm provenance
+      id-token: write # npm OIDC Trusted Publishing & provenance 必需
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
-      - run: npm install --no-audit --no-fund
+      - name: 确认 npm 版本满足 OIDC Trusted Publishing（>= 11.5.1）
+        run: |
+          npm --version
+          npm install -g npm@latest
+          npm --version
+      - name: 安装依赖
+        run: npm install --no-audit --no-fund
+      - name: 语法与双语字典检查
+        run: npm run lint
       - name: 夹具敏感词检查
         run: npm run check:fixtures
       - name: 单元测试
         run: npm test
       - name: L3 集成冒烟
         run: node .github/scripts/smoke.mjs
-      - name: 发布到 npm
+      - name: 通过 OIDC Trusted Publishing 发布到 npm
         run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-      - name: 生成 GitHub Release
+      - name: 生成/更新 GitHub Release（仅 Tag 触发时）
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
